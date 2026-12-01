@@ -17,7 +17,8 @@ export default function Carrito({carrito, cambiar, vaciar}) {
   return <><h1>Mi carrito</h1><p role="status">{aviso}</p>{carrito.length ? <form onSubmit={confirmar}><fieldset disabled={ocupado}>
     {carrito.map(p=><article key={p.id}><h2>{p.nombre}</h2><p>{pesos(p.precio)} por unidad</p>
     <label>Unidades de {p.nombre}<input type="number" min="1" max="10" value={p.cantidad}
-    onChange={e=>set(cambiar(p,Number(e.target.value)) || "Cantidad actualizada.")}/></label>
+    onChange={e=>set(e.target.value === "" || Number(e.target.value) < 1
+      ? "Usa al menos una unidad o pulsa Quitar." : cambiar(p,Number(e.target.value)) || "Cantidad actualizada.")}/></label>
     <button type="button" onClick={()=>{cambiar(p,0);set("Producto retirado.");}}>Quitar</button></article>)}
     <button type="button" onClick={()=>{vaciar();set("Carrito vaciado.");}}>Vaciar carrito</button>
     <h2>Total estimado · {pesos(carrito.reduce((s,p)=>s+p.precio*p.cantidad,0))}</h2>
