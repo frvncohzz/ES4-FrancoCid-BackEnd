@@ -85,3 +85,17 @@ class Pedidos(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Generic
             pedido.total += subtotal
         pedido.save(update_fields=["total"])
         return Response(SalidaPedido(pedido).data, status=201)
+
+    @action(detail=True, methods=["post"])
+    @transaction.atomic
+    def cancelar(self, request, pk=None):
+        if request.user.is_staff:
+            raise PermissionDenied("Solo el cliente puede cancelar su pedido.")
+        pedido = self.get_object()
+        if pedido.estado != Pedido.Estado.PENDIENTE:
+            raise ValidationError({"estado": "Solo se puede cancelar un pedido pendiente."})
+        for linea in pedido.detalles.all():
+            Producto.objects.filter(pk=linea.producto_id).update(stock=F("stock") + linea.cantidad)
+        pedido.estado = Pedido.Estado.CANCELADO
+        pedido.save(update_fields=["estado"])
+        return Response(SalidaPedido(pedido).data)
