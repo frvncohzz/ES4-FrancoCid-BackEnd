@@ -99,3 +99,20 @@ class Pedidos(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Generic
         pedido.estado = Pedido.Estado.CANCELADO
         pedido.save(update_fields=["estado"])
         return Response(SalidaPedido(pedido).data)
+
+
+    @action(detail=True, methods=["post"])
+    @transaction.atomic
+    def avanzar(self, request, pk=None):
+        if not request.user.is_staff:
+            raise PermissionDenied("Solo el encargado puede avanzar un pedido.")
+        pedido = self.get_object()
+        siguientes = {Pedido.Estado.PENDIENTE: Pedido.Estado.PREPARACION,
+                      Pedido.Estado.PREPARACION: Pedido.Estado.LISTO,
+                      Pedido.Estado.LISTO: Pedido.Estado.ENTREGADO}
+        siguiente = siguientes.get(pedido.estado)
+        if not siguiente or request.data.get("estado", siguiente) != siguiente:
+            raise ValidationError({"estado": "El pedido solo puede avanzar al estado siguiente."})
+        pedido.estado = siguiente
+        pedido.save(update_fields=["estado"])
+        return Response(SalidaPedido(pedido).data)
