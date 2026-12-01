@@ -35,6 +35,7 @@ class FlujosAPI(APITestCase):
             self.assertEqual(self.client.get("/api/" + ruta).status_code, 401)
         self.cliente.set_password("solo-prueba-local")
         self.cliente.save()
+        self.assertEqual(self.client.post("/api/auth/refresh/", {}).status_code, 401)
         par = self.client.post("/api/auth/login/", {"username":self.cliente.username,"password":"solo-prueba-local"}).data
         token = AccessToken(par["access"])
         self.assertEqual(token["exp"] - token["iat"], 1800)

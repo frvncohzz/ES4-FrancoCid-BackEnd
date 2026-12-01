@@ -1,5 +1,14 @@
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+from rest_framework_simplejwt.views import TokenRefreshView
+
+
+class RenovarToken(TokenRefreshView):
+    def post(self, request, *args, **kwargs):
+        if not request.data.get("refresh"):
+            return Response({"detail": "Falta el token de refresco."}, status=401,
+                            headers={"WWW-Authenticate": "Bearer"})
+        return super().post(request, *args, **kwargs)
 
 
 @api_view(["GET"])
