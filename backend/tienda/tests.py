@@ -4,7 +4,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from rest_framework.test import APITestCase
+from rest_framework.test import APITestCase, APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 from .models import Categoria, Producto, Pedido
 
@@ -30,7 +30,7 @@ class FlujosAPI(APITestCase):
             {"producto":self.item.id, "cantidad":cantidad}, *(extras or [])]}, format="json")
 
     def test_jwt(self):
-        self.client.force_authenticate(None)
+        self.client = APIClient()
         for ruta in ["me/", "productos/", "categorias/", "pedidos/"]:
             self.assertEqual(self.client.get("/api/" + ruta).status_code, 401)
         self.cliente.set_password("solo-prueba-local")
