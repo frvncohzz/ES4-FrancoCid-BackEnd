@@ -1,6 +1,17 @@
 # Cafetería Fiores
 
-Aplicación local de pedidos para retiro. Implementa RF-01 a RF-06 de la Evaluación 4 con Django REST Framework, SimpleJWT, SQLite y React con Vite. El modelo proviene del diagrama de la Evaluación 3.
+Aplicación de pedidos para retiro de la Evaluación 4. El modelo proviene de la Evaluación 3. Usa Django REST Framework, SimpleJWT y React con Vite. En producción guarda los pedidos y el stock en PostgreSQL.
+
+## Aplicación publicada en Vercel
+
+| Recurso | Dirección |
+|---|---|
+| Frontend | [Abrir Cafetería Fiores](https://es4-francocid-cafeteria.vercel.app/) |
+| Backend | [API de productos](https://es4-francocid-api.vercel.app/api/productos/) · [Inicio de sesión por POST](https://es4-francocid-api.vercel.app/api/auth/login/) |
+
+Las cuentas de demostración son **cliente1**, **cliente2** y **encargado**. Sus claves de producción se entregan al docente por separado. Los endpoints protegidos devuelven 401 al abrirlos sin token. Para probar un pedido, elige un retiro para hoy entre las 08:00 y las 18:00, con al menos 20 minutos de anticipación en horario de Chile continental.
+
+Los dos proyectos de Vercel usan la rama `main`, con directorios raíz `frontend` y `backend`. El frontend obtiene la URL pública de la API de `VITE_API_URL` durante la compilación. El backend usa `DATABASE_URL` para PostgreSQL, una `SECRET_KEY` propia y el origen público del frontend en `CORS_ALLOWED_ORIGINS`. En Vercel se desactiva `DEBUG`. El esquema de producción se actualiza mediante `manage.py migrate` usando la conexión de producción antes de habilitar cambios que dependan del nuevo esquema.
 
 ## Ejecutar en Windows
 
