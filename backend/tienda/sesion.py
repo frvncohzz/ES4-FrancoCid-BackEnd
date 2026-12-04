@@ -14,5 +14,13 @@ class RenovarToken(TokenRefreshView):
 @api_view(["GET"])
 def me(request):
     usuario = request.user
+
+    grupos = usuario.groups
+    rol = "cliente"
+    if usuario.is_staff:
+        rol = "encargado"
+    elif grupos.filter(name="barista").exists():
+        rol = "barista"
+
     return Response({"id": usuario.pk, "username": usuario.username,
-                     "rol": "encargado" if usuario.is_staff else "cliente"})
+                     "rol": rol})
