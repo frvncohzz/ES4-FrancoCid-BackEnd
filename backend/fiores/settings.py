@@ -6,18 +6,28 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 SECRET_KEY = os.environ["SECRET_KEY"]
-DEBUG = os.getenv("DEBUG", "false").lower() == "true"
+EN_VERCEL = os.getenv("VERCEL") == "1"
+DEBUG = not EN_VERCEL and os.getenv("DEBUG", "false").lower() == "true"
+WSGI_APPLICATION = "fiores.wsgi.application"
 
 def env_list(name):
     return [s.strip() for s in os.getenv(name, "").split(",") if s.strip()]
 
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS")
-DATABASES = {"default": {
-    "ENGINE": "django.db.backends.sqlite3",
-    "NAME": BASE_DIR / os.environ["SQLITE_PATH"],
-    "OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 15},
-}}
+if EN_VERCEL:
+    ALLOWED_HOSTS.extend(os.environ[name] for name in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL") if os.getenv(name))
+
+if EN_VERCEL or os.getenv("DATABASE_URL"):
+    import dj_database_url
+    DATABASES = {"default": dj_database_url.parse(os.environ["DATABASE_URL"], ssl_require=True)}
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+else:
+    DATABASES = {"default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / os.environ["SQLITE_PATH"],
+        "OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 15},
+    }}
 INSTALLED_APPS = ["django.contrib.auth", "django.contrib.contenttypes", "corsheaders",
                   "rest_framework", "tienda"]
 MIDDLEWARE = ["corsheaders.middleware.CorsMiddleware", "django.middleware.security.SecurityMiddleware",
