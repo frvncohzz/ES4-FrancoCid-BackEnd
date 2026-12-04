@@ -56,6 +56,8 @@ class Pedidos(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Generic
 
     def get_queryset(self):
         pedidos = Pedido.objects.select_related("cliente").prefetch_related("detalles__producto").order_by("-fecha")
+        if self.action in {"cancelar", "avanzar"}:
+            pedidos = pedidos.select_for_update(of=("self",))
         if not self.request.user.is_staff:
             return pedidos.filter(cliente=self.request.user)
         pedidos = pedidos.filter(fecha__date=timezone.localdate())
@@ -71,8 +73,8 @@ class Pedidos(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Generic
         valores = dict(entrada.validated_data)
         lineas = valores.pop("productos")
         pedido = Pedido.objects.create(cliente=request.user, **valores)
-        for linea in lineas:
-            producto = Producto.objects.select_related("categoria").filter(pk=linea["producto"]).first()
+        for linea in sorted(lineas, key=lambda item: item["producto"]):
+            producto = Producto.objects.select_for_update().select_related("categoria").filter(pk=linea["producto"]).first()
             cantidad = linea["cantidad"]
             if not producto or not producto.disponible or not producto.categoria.activa:
                 raise ValidationError({"productos": f"Producto no disponible (ID {linea['producto']})."})
@@ -94,7 +96,7 @@ class Pedidos(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Generic
         pedido = self.get_object()
         if pedido.estado != Pedido.Estado.PENDIENTE:
             raise ValidationError({"estado": "Solo se puede cancelar un pedido pendiente."})
-        for linea in pedido.detalles.all():
+        for linea in pedido.detalles.order_by("producto_id"):
             Producto.objects.filter(pk=linea.producto_id).update(stock=F("stock") + linea.cantidad)
         pedido.estado = Pedido.Estado.CANCELADO
         pedido.save(update_fields=["estado"])
